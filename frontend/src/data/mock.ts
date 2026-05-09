@@ -1,0 +1,45 @@
+import type { AISuggestion } from '@/types/task';
+
+export const AI_SUGGESTIONS: AISuggestion[] = [
+  {
+    id: 's1',
+    subject: '형법',
+    topic: '죄수론 심화',
+    reason: '오늘의 "죄수론" 주제와 직접 연관됩니다',
+    keyword: '포괄일죄, 법조경합',
+    minutes: 30,
+    confidence: 92,
+    refs: ['대법원 2017도14749', '최신판례해설 §3-2'],
+  },
+  {
+    id: 's2',
+    subject: '민법',
+    topic: '저당권의 처분',
+    reason: '"담보물권" 키워드와 연관됩니다',
+    keyword: '저당권의 양도, 부종성',
+    minutes: 25,
+    confidence: 86,
+    refs: ['민법 §361', '곽윤직 §312'],
+  },
+  {
+    id: 's3',
+    subject: '행정법',
+    topic: '하자의 승계',
+    reason: '"행정행위의 하자" 학습 후 연계 학습 권장',
+    keyword: '선행행위, 후행행위',
+    minutes: 35,
+    confidence: 81,
+    refs: ['대법원 94누4615'],
+  },
+  {
+    id: 's4',
+    subject: '학습 자료',
+    topic: '판례 카드 12장 - 죄수론',
+    reason: '핵심 판례 카드 모음을 추천합니다',
+    keyword: 'AI 큐레이션',
+    minutes: 15,
+    confidence: 78,
+    refs: ['DanD 라이브러리'],
+    isMaterial: true,
+  },
+];

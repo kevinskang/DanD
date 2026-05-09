@@ -1,0 +1,171 @@
+/* DanD design tokens — Google-inspired Material flavour */
+:root {
+  /* Core brand */
+  --dand-blue: #1A73E8;
+  --dand-blue-600: #1557B0;
+  --dand-blue-50: #E8F0FE;
+  --dand-blue-100: #D2E3FC;
+
+  --dand-green: #34A853;
+  --dand-green-50: #E6F4EA;
+  --dand-green-100: #CEEAD6;
+
+  --dand-yellow: #FBBC04;
+  --dand-yellow-50: #FEF7E0;
+  --dand-yellow-100: #FEEFC3;
+
+  --dand-red: #EA4335;
+  --dand-red-50: #FCE8E6;
+
+  --dand-purple: #9334E6;
+  --dand-purple-50: #F3E8FD;
+
+  /* Neutrals (Google Grey) */
+  --gray-0:   #FFFFFF;
+  --gray-50:  #F8F9FA;
+  --gray-100: #F1F3F4;
+  --gray-200: #E8EAED;
+  --gray-300: #DADCE0;
+  --gray-400: #BDC1C6;
+  --gray-500: #9AA0A6;
+  --gray-600: #80868B;
+  --gray-700: #5F6368;
+  --gray-800: #3C4043;
+  --gray-900: #202124;
+
+  /* Semantic */
+  --bg: #FFFFFF;
+  --bg-soft: #F8F9FA;
+  --surface: #FFFFFF;
+  --border: #E8EAED;
+  --border-strong: #DADCE0;
+  --text: #202124;
+  --text-2: #3C4043;
+  --text-3: #5F6368;
+  --text-muted: #80868B;
+
+  /* Subject category colors (변호사시험 7과목) */
+  --subj-const: #1A73E8;   /* 헌법 */
+  --subj-civil: #34A853;   /* 민법 */
+  --subj-crim:  #EA4335;   /* 형법 */
+  --subj-comm:  #FBBC04;   /* 상법 */
+  --subj-civproc: #9334E6; /* 민사소송법 */
+  --subj-crimproc: #F06292;/* 형사소송법 */
+  --subj-admin: #00ACC1;   /* 행정법 */
+
+  /* Type scale (Pretendard) */
+  --font: "Pretendard", "Pretendard Variable", -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  --font-mono: "JetBrains Mono", "SF Mono", ui-monospace, monospace;
+
+  /* Radii */
+  --r-xs: 6px;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 24px;
+  --r-pill: 999px;
+
+  /* Shadows */
+  --sh-1: 0 1px 2px rgba(60,64,67,0.08), 0 1px 3px rgba(60,64,67,0.06);
+  --sh-2: 0 1px 3px rgba(60,64,67,0.10), 0 4px 8px rgba(60,64,67,0.06);
+  --sh-3: 0 4px 12px rgba(60,64,67,0.10), 0 8px 24px rgba(60,64,67,0.08);
+}
+
+/* Reset within artboards */
+.dand * { box-sizing: border-box; }
+.dand {
+  font-family: var(--font);
+  color: var(--text);
+  background: var(--bg);
+  width: 100%;
+  height: 100%;
+  font-feature-settings: "ss01", "tnum";
+  -webkit-font-smoothing: antialiased;
+  letter-spacing: -0.01em;
+}
+.dand button { font-family: inherit; }
+
+/* Top app bar (shared shell) */
+.dand-shell { display: grid; grid-template-rows: 56px 1fr; height: 100%; background: var(--bg); }
+.dand-shell.with-sidebar { grid-template-columns: 240px 1fr; grid-template-rows: 56px 1fr; }
+.dand-shell.with-sidebar > .dand-topbar { grid-column: 1 / -1; }
+
+.dand-topbar {
+  display: flex; align-items: center; gap: 16px;
+  padding: 0 24px; border-bottom: 1px solid var(--border);
+  background: var(--surface); position: relative; z-index: 2;
+}
+.dand-logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; letter-spacing: -0.02em; }
+.dand-logo-mark {
+  width: 26px; height: 26px; border-radius: 8px;
+  background:
+    conic-gradient(from 220deg, var(--dand-blue) 0 25%, var(--dand-green) 0 50%, var(--dand-yellow) 0 75%, var(--dand-red) 0);
+  position: relative;
+}
+.dand-logo-mark::after {
+  content: ""; position: absolute; inset: 6px; background: #fff; border-radius: 4px;
+}
+.dand-nav { display: flex; gap: 4px; margin-left: 24px; }
+.dand-nav a {
+  padding: 8px 14px; border-radius: var(--r-pill); font-size: 14px; color: var(--text-2);
+  text-decoration: none; font-weight: 500; cursor: pointer; transition: background .15s;
+}
+.dand-nav a:hover { background: var(--gray-100); }
+.dand-nav a.active { background: var(--dand-blue-50); color: var(--dand-blue); }
+
+.dand-topbar-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.dand-iconbtn {
+  width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
+  background: transparent; border: 0; cursor: pointer; color: var(--text-3); transition: background .15s;
+}
+.dand-iconbtn:hover { background: var(--gray-100); color: var(--text); }
+.dand-avatar {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--dand-blue), var(--dand-purple));
+  display: grid; place-items: center; color: #fff; font-weight: 600; font-size: 13px;
+  cursor: pointer;
+}
+
+.dand-side {
+  border-right: 1px solid var(--border); padding: 20px 12px; background: var(--surface);
+  display: flex; flex-direction: column; gap: 4px;
+}
+.dand-side-section { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); padding: 12px 14px 6px; }
+.dand-side-item {
+  display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: var(--r-pill);
+  font-size: 14px; font-weight: 500; color: var(--text-2); cursor: pointer; transition: background .15s;
+}
+.dand-side-item:hover { background: var(--gray-100); }
+.dand-side-item.active { background: var(--dand-blue-50); color: var(--dand-blue); }
+.dand-side-item.active svg { color: var(--dand-blue); }
+.dand-side-icon { width: 18px; height: 18px; flex: 0 0 auto; color: var(--text-3); }
+
+/* Generic chip */
+.dand-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px; border-radius: var(--r-pill);
+  font-size: 12px; font-weight: 500; line-height: 1.5;
+  background: var(--gray-100); color: var(--text-2);
+}
+.dand-chip .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+/* Buttons */
+.dand-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 36px; padding: 0 16px; border-radius: var(--r-pill);
+  font-size: 14px; font-weight: 600; cursor: pointer; border: 0;
+  transition: background .15s, box-shadow .15s, transform .05s;
+}
+.dand-btn:active { transform: translateY(1px); }
+.dand-btn-primary { background: var(--dand-blue); color: #fff; }
+.dand-btn-primary:hover { background: var(--dand-blue-600); box-shadow: var(--sh-1); }
+.dand-btn-ghost { background: transparent; color: var(--dand-blue); }
+.dand-btn-ghost:hover { background: var(--dand-blue-50); }
+.dand-btn-soft { background: var(--gray-100); color: var(--text); }
+.dand-btn-soft:hover { background: var(--gray-200); }
+
+/* Card */
+.dand-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md);
+}
+.dand-card-pad { padding: 20px; }
