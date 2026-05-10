@@ -41,7 +41,7 @@ async function changePassword() {
         <input v-model="currentPassword" type="password" class="field-input" placeholder="현재 비밀번호" autocomplete="current-password" required />
       </div>
       <div class="field-group">
-        <label class="field-label">새 비밀번호 (6자 이상)</label>
+        <label class="field-label">새 비밀번호 (10자 이상, 문자와 숫자 포함)</label>
         <input v-model="newPassword" type="password" class="field-input" placeholder="새 비밀번호" autocomplete="new-password" required />
       </div>
       <div class="field-group">

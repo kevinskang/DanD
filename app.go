@@ -4,13 +4,22 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"strings"
+	"sync"
+	"time"
 )
 
 type App struct {
 	ctx     context.Context
 	db      *sql.DB
+	mu      sync.RWMutex
 	session *UserDTO
 }
+
+const (
+	maxLoginFailures = 5
+	loginLockout     = 15 * time.Minute
+)
 
 func NewApp() *App {
 	return &App{}
@@ -31,11 +40,10 @@ func (a *App) startup(ctx context.Context) {
 // ─── Auth ─────────────────────────────────────────────────────────────────────
 
 func (a *App) Register(name, email, password string) (*UserDTO, error) {
-	if name == "" || email == "" || password == "" {
-		return nil, errors.New("모든 필드를 입력해주세요")
-	}
-	if len(password) < 6 {
-		return nil, errors.New("비밀번호는 6자 이상이어야 합니다")
+	var err error
+	name, email, err = normalizeRegistration(name, email, password)
+	if err != nil {
+		return nil, err
 	}
 	hash, err := hashPassword(password)
 	if err != nil {
@@ -46,126 +54,168 @@ func (a *App) Register(name, email, password string) (*UserDTO, error) {
 		return nil, errors.New("이미 사용 중인 이메일입니다")
 	}
 	dto := toDTO(u)
-	a.session = dto
+	a.setSession(dto)
 	return dto, nil
 }
 
 func (a *App) Login(email, password string) (*UserDTO, error) {
+	email = strings.ToLower(strings.TrimSpace(email))
 	u, err := dbGetUserByEmail(a.db, email)
 	if err != nil {
 		return nil, errors.New("이메일 또는 비밀번호가 올바르지 않습니다")
 	}
+	if locked, err := loginLocked(u); err != nil {
+		return nil, err
+	} else if locked {
+		return nil, errors.New("로그인 시도가 많아 잠시 후 다시 시도해주세요")
+	}
 	if !checkPassword(u.PasswordHash, password) {
+		lockedUntil := ""
+		if u.FailedLoginCount+1 >= maxLoginFailures {
+			lockedUntil = time.Now().Add(loginLockout).Format(time.RFC3339)
+		}
+		if err := dbRecordLoginFailure(a.db, u.ID, lockedUntil); err != nil {
+			return nil, err
+		}
 		return nil, errors.New("이메일 또는 비밀번호가 올바르지 않습니다")
 	}
+	if err := dbResetLoginFailures(a.db, u.ID); err != nil {
+		return nil, err
+	}
 	dto := toDTO(u)
-	a.session = dto
+	a.setSession(dto)
 	return dto, nil
 }
 
 func (a *App) Logout() {
-	a.session = nil
+	a.clearSession()
 }
 
 func (a *App) GetCurrentUser() *UserDTO {
-	return a.session
+	return a.currentSession()
 }
 
 // ─── Tasks ────────────────────────────────────────────────────────────────────
 
 func (a *App) GetTasks(weekStart string) ([]Task, error) {
-	if err := a.requireLogin(); err != nil {
+	user, err := a.requireLogin()
+	if err != nil {
 		return nil, err
 	}
-	return dbGetTasks(a.db, a.session.ID, weekStart)
+	if err := validateWeekStart(weekStart); err != nil {
+		return nil, err
+	}
+	return dbGetTasks(a.db, user.ID, strings.TrimSpace(weekStart))
 }
 
 func (a *App) AddTask(input TaskInput) (*Task, error) {
-	if err := a.requireLogin(); err != nil {
+	user, err := a.requireLogin()
+	if err != nil {
 		return nil, err
 	}
-	if input.Subject == "" || input.Topic == "" {
-		return nil, errors.New("과목과 학습 내용을 입력해주세요")
+	if err := validateTaskInput(&input); err != nil {
+		return nil, err
 	}
-	if input.Minutes <= 0 {
-		input.Minutes = 60
-	}
-	return dbAddTask(a.db, a.session.ID, input)
+	return dbAddTask(a.db, user.ID, input)
 }
 
 func (a *App) UpdateTask(task Task) error {
-	if err := a.requireLogin(); err != nil {
+	user, err := a.requireLogin()
+	if err != nil {
 		return err
 	}
-	task.UserID = a.session.ID
+	if err := validateTask(&task); err != nil {
+		return err
+	}
+	task.UserID = user.ID
 	return dbUpdateTask(a.db, task)
 }
 
 func (a *App) DeleteTask(id string) error {
-	if err := a.requireLogin(); err != nil {
+	user, err := a.requireLogin()
+	if err != nil {
 		return err
 	}
-	return dbDeleteTask(a.db, id, a.session.ID)
+	id = strings.TrimSpace(id)
+	if id == "" {
+		return errors.New("Task ID가 올바르지 않습니다")
+	}
+	return dbDeleteTask(a.db, id, user.ID)
 }
 
 func (a *App) ToggleTask(id string) (*Task, error) {
-	if err := a.requireLogin(); err != nil {
+	user, err := a.requireLogin()
+	if err != nil {
 		return nil, err
 	}
-	return dbToggleTask(a.db, id, a.session.ID)
+	id = strings.TrimSpace(id)
+	if id == "" {
+		return nil, errors.New("Task ID가 올바르지 않습니다")
+	}
+	return dbToggleTask(a.db, id, user.ID)
 }
 
 // ─── Settings ─────────────────────────────────────────────────────────────────
 
 func (a *App) GetSettings() (*UserSettings, error) {
-	if err := a.requireLogin(); err != nil {
+	user, err := a.requireLogin()
+	if err != nil {
 		return nil, err
 	}
 	return &UserSettings{
-		ExamName: a.session.ExamName,
-		ExamDate: a.session.ExamDate,
+		ExamName: user.ExamName,
+		ExamDate: user.ExamDate,
 	}, nil
 }
 
 func (a *App) SaveSettings(examName, examDate string) error {
-	if err := a.requireLogin(); err != nil {
+	user, err := a.requireLogin()
+	if err != nil {
 		return err
 	}
-	if err := dbUpdateSettings(a.db, a.session.ID, examName, examDate); err != nil {
+	examName, examDate, err = validateSettings(examName, examDate)
+	if err != nil {
 		return err
 	}
-	a.session.ExamName = examName
-	a.session.ExamDate = examDate
+	if err := dbUpdateSettings(a.db, user.ID, examName, examDate); err != nil {
+		return err
+	}
+	a.updateSessionSettings(examName, examDate)
 	return nil
 }
 
 func (a *App) ChangePassword(currentPassword, newPassword string) error {
-	if err := a.requireLogin(); err != nil {
+	user, err := a.requireLogin()
+	if err != nil {
 		return err
 	}
-	u, err := dbGetUserByID(a.db, a.session.ID)
+	u, err := dbGetUserByID(a.db, user.ID)
 	if err != nil {
 		return err
 	}
 	if !checkPassword(u.PasswordHash, currentPassword) {
 		return errors.New("현재 비밀번호가 올바르지 않습니다")
 	}
-	if len(newPassword) < 6 {
-		return errors.New("새 비밀번호는 6자 이상이어야 합니다")
+	if err := validatePassword(newPassword); err != nil {
+		return err
 	}
 	hash, err := hashPassword(newPassword)
 	if err != nil {
 		return err
 	}
-	return dbUpdatePassword(a.db, a.session.ID, hash)
+	return dbUpdatePassword(a.db, user.ID, hash)
 }
 
 // ─── Admin ────────────────────────────────────────────────────────────────────
 
 func (a *App) AdminGetAllStudents(weekStart string) ([]StudentSummary, error) {
-	if err := a.requireAdmin(); err != nil {
+	if _, err := a.requireAdmin(); err != nil {
 		return nil, err
 	}
+	if err := validateWeekStart(weekStart); err != nil {
+		return nil, err
+	}
+	weekStart = strings.TrimSpace(weekStart)
 	users, err := dbListStudents(a.db)
 	if err != nil {
 		return nil, err
@@ -193,29 +243,37 @@ func (a *App) AdminGetAllStudents(weekStart string) ([]StudentSummary, error) {
 }
 
 func (a *App) AdminGetStudentTasks(userID int64, weekStart string) ([]Task, error) {
-	if err := a.requireAdmin(); err != nil {
+	if _, err := a.requireAdmin(); err != nil {
 		return nil, err
 	}
-	return dbGetTasks(a.db, userID, weekStart)
+	if userID <= 0 {
+		return nil, errors.New("사용자 ID가 올바르지 않습니다")
+	}
+	if err := validateWeekStart(weekStart); err != nil {
+		return nil, err
+	}
+	return dbGetTasks(a.db, userID, strings.TrimSpace(weekStart))
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-func (a *App) requireLogin() error {
-	if a.session == nil {
-		return errors.New("로그인이 필요합니다")
+func (a *App) requireLogin() (*UserDTO, error) {
+	user := a.currentSession()
+	if user == nil {
+		return nil, errors.New("로그인이 필요합니다")
 	}
-	return nil
+	return user, nil
 }
 
-func (a *App) requireAdmin() error {
-	if a.session == nil {
-		return errors.New("로그인이 필요합니다")
+func (a *App) requireAdmin() (*UserDTO, error) {
+	user, err := a.requireLogin()
+	if err != nil {
+		return nil, err
 	}
-	if a.session.Role != "admin" {
-		return errors.New("관리자 권한이 필요합니다")
+	if user.Role != "admin" {
+		return nil, errors.New("관리자 권한이 필요합니다")
 	}
-	return nil
+	return user, nil
 }
 
 func toDTO(u *User) *UserDTO {
@@ -227,4 +285,46 @@ func toDTO(u *User) *UserDTO {
 		ExamName: u.ExamName,
 		ExamDate: u.ExamDate,
 	}
+}
+
+func (a *App) setSession(user *UserDTO) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.session = user
+}
+
+func (a *App) clearSession() {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.session = nil
+}
+
+func (a *App) currentSession() *UserDTO {
+	a.mu.RLock()
+	defer a.mu.RUnlock()
+	if a.session == nil {
+		return nil
+	}
+	user := *a.session
+	return &user
+}
+
+func (a *App) updateSessionSettings(examName, examDate string) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.session != nil {
+		a.session.ExamName = examName
+		a.session.ExamDate = examDate
+	}
+}
+
+func loginLocked(user *User) (bool, error) {
+	if user.LockedUntil == "" {
+		return false, nil
+	}
+	until, err := time.Parse(time.RFC3339, user.LockedUntil)
+	if err != nil {
+		return false, nil
+	}
+	return time.Now().Before(until), nil
 }

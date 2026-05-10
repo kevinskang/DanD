@@ -1,16 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
-const props = withDefaults(defineProps<{
-  name: string;
-  size?: number;
-  color?: string;
-}>(), {
-  size: 20,
-  color: 'currentColor',
-});
-
-const ICON_PATHS: Record<string, string> = {
+const ICON_PATHS = {
   'home': '<path d="M3 11l9-7 9 7v9a2 2 0 0 1-2 2h-4v-7h-6v7H5a2 2 0 0 1-2-2v-9z"/>',
   'calendar': '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   'list': '<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',
@@ -43,9 +34,20 @@ const ICON_PATHS: Record<string, string> = {
   'edit': '<path d="M16 3l5 5-11 11H5v-5z"/>',
   'sidebar': '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>',
   'logout': '<path d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1"/>',
-};
+} as const;
 
-const inner = computed(() => ICON_PATHS[props.name] ?? '<circle cx="12" cy="12" r="9"/>');
+type IconName = keyof typeof ICON_PATHS;
+
+const props = withDefaults(defineProps<{
+  name: IconName;
+  size?: number;
+  color?: string;
+}>(), {
+  size: 20,
+  color: 'currentColor',
+});
+
+const inner = computed(() => ICON_PATHS[props.name]);
 </script>
 
 <template>

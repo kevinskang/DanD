@@ -3,14 +3,16 @@ package main
 // ─── Domain types ────────────────────────────────────────────────────────────
 
 type User struct {
-	ID           int64
-	Name         string
-	Email        string
-	PasswordHash string
-	Role         string
-	ExamName     string
-	ExamDate     string
-	CreatedAt    string
+	ID               int64
+	Name             string
+	Email            string
+	PasswordHash     string
+	Role             string
+	ExamName         string
+	ExamDate         string
+	FailedLoginCount int
+	LockedUntil      string
+	CreatedAt        string
 }
 
 type UserDTO struct {

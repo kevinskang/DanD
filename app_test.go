@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"strings"
 	"testing"
 )
 
@@ -20,7 +21,7 @@ func newTestApp(t *testing.T) *App {
 func TestRegister(t *testing.T) {
 	a := newTestApp(t)
 
-	dto, err := a.Register("김테스터", "tester@t.kr", "pass123")
+	dto, err := a.Register("김테스터", "tester@t.kr", "pass1234567")
 	if err != nil {
 		t.Fatalf("Register: %v", err)
 	}
@@ -41,8 +42,8 @@ func TestRegisterValidation(t *testing.T) {
 	cases := []struct {
 		name, email, pass string
 	}{
-		{"", "e@t.kr", "pass123"},
-		{"이름", "", "pass123"},
+		{"", "e@t.kr", "pass1234567"},
+		{"이름", "", "pass1234567"},
 		{"이름", "e@t.kr", ""},
 		{"이름", "e@t.kr", "short"},
 	}
@@ -56,8 +57,8 @@ func TestRegisterValidation(t *testing.T) {
 
 func TestRegisterDuplicateEmail(t *testing.T) {
 	a := newTestApp(t)
-	a.Register("A", "dup@t.kr", "pass123")
-	_, err := a.Register("B", "dup@t.kr", "pass456")
+	a.Register("A", "dup@t.kr", "pass1234567")
+	_, err := a.Register("B", "dup@t.kr", "pass4567890")
 	if err == nil {
 		t.Error("expected error for duplicate email")
 	}
@@ -65,10 +66,10 @@ func TestRegisterDuplicateEmail(t *testing.T) {
 
 func TestLogin(t *testing.T) {
 	a := newTestApp(t)
-	a.Register("유저", "u@t.kr", "pass123")
+	a.Register("유저", "u@t.kr", "pass1234567")
 	a.Logout()
 
-	dto, err := a.Login("u@t.kr", "pass123")
+	dto, err := a.Login("u@t.kr", "pass1234567")
 	if err != nil {
 		t.Fatalf("Login: %v", err)
 	}
@@ -82,12 +83,30 @@ func TestLogin(t *testing.T) {
 
 func TestLoginWrongPassword(t *testing.T) {
 	a := newTestApp(t)
-	a.Register("유저", "u@t.kr", "pass123")
+	a.Register("유저", "u@t.kr", "pass1234567")
 	a.Logout()
 
 	_, err := a.Login("u@t.kr", "wrong")
 	if err == nil {
 		t.Error("expected error for wrong password")
+	}
+}
+
+func TestLoginLocksAfterRepeatedFailures(t *testing.T) {
+	a := newTestApp(t)
+	a.Register("유저", "locked@t.kr", "pass1234567")
+	a.Logout()
+
+	for i := 0; i < maxLoginFailures; i++ {
+		_, err := a.Login("locked@t.kr", "wrong")
+		if err == nil {
+			t.Fatalf("Login wrong password attempt %d should fail", i+1)
+		}
+	}
+
+	_, err := a.Login("locked@t.kr", "pass1234567")
+	if err == nil || !strings.Contains(err.Error(), "잠시 후") {
+		t.Fatalf("expected lockout error, got %v", err)
 	}
 }
 
@@ -101,7 +120,7 @@ func TestLoginUnknownEmail(t *testing.T) {
 
 func TestLogout(t *testing.T) {
 	a := newTestApp(t)
-	a.Register("유저", "u@t.kr", "pass123")
+	a.Register("유저", "u@t.kr", "pass1234567")
 	a.Logout()
 	if a.session != nil {
 		t.Error("session should be nil after logout")
@@ -113,7 +132,7 @@ func TestGetCurrentUser(t *testing.T) {
 	if a.GetCurrentUser() != nil {
 		t.Error("GetCurrentUser should return nil when not logged in")
 	}
-	a.Register("유저", "u@t.kr", "pass123")
+	a.Register("유저", "u@t.kr", "pass1234567")
 	if a.GetCurrentUser() == nil {
 		t.Error("GetCurrentUser should return user when logged in")
 	}
@@ -134,7 +153,7 @@ func TestAdminSeed(t *testing.T) {
 
 func loginAsStudent(t *testing.T, a *App) {
 	t.Helper()
-	a.Register("학생", "student@t.kr", "pass123")
+	a.Register("학생", "student@t.kr", "pass1234567")
 }
 
 func TestGetTasksRequiresLogin(t *testing.T) {
@@ -174,6 +193,21 @@ func TestAddTaskValidation(t *testing.T) {
 	_, err := a.AddTask(TaskInput{WeekStart: "2026-05-11", DayIndex: 0, Subject: "", Topic: "", Minutes: 60})
 	if err == nil {
 		t.Error("AddTask with empty subject/topic should return error")
+	}
+
+	_, err = a.AddTask(TaskInput{WeekStart: "bad-date", DayIndex: 0, Subject: "민법", Topic: "테스트", Minutes: 60})
+	if err == nil {
+		t.Error("AddTask with invalid weekStart should return error")
+	}
+
+	_, err = a.AddTask(TaskInput{WeekStart: "2026-05-11", DayIndex: 7, Subject: "민법", Topic: "테스트", Minutes: 60})
+	if err == nil {
+		t.Error("AddTask with invalid day should return error")
+	}
+
+	_, err = a.AddTask(TaskInput{WeekStart: "2026-05-11", DayIndex: 0, Subject: "민법", Topic: "테스트", Minutes: 721})
+	if err == nil {
+		t.Error("AddTask with excessive minutes should return error")
 	}
 }
 
@@ -273,15 +307,24 @@ func TestSaveSettings(t *testing.T) {
 	}
 }
 
+func TestSaveSettingsValidation(t *testing.T) {
+	a := newTestApp(t)
+	loginAsStudent(t, a)
+
+	if err := a.SaveSettings("시험", "not-a-date"); err == nil {
+		t.Error("SaveSettings with invalid date should return error")
+	}
+}
+
 func TestChangePassword(t *testing.T) {
 	a := newTestApp(t)
 	loginAsStudent(t, a)
 
-	if err := a.ChangePassword("pass123", "newpass456"); err != nil {
+	if err := a.ChangePassword("pass1234567", "newpass4567890"); err != nil {
 		t.Fatalf("ChangePassword: %v", err)
 	}
 	a.Logout()
-	_, err := a.Login("student@t.kr", "newpass456")
+	_, err := a.Login("student@t.kr", "newpass4567890")
 	if err != nil {
 		t.Errorf("login with new password failed: %v", err)
 	}
@@ -291,9 +334,19 @@ func TestChangePasswordWrongCurrent(t *testing.T) {
 	a := newTestApp(t)
 	loginAsStudent(t, a)
 
-	err := a.ChangePassword("wrongpass", "newpass456")
+	err := a.ChangePassword("wrongpass", "newpass4567890")
 	if err == nil {
 		t.Error("expected error for wrong current password")
+	}
+}
+
+func TestChangePasswordValidation(t *testing.T) {
+	a := newTestApp(t)
+	loginAsStudent(t, a)
+
+	err := a.ChangePassword("pass1234567", "short")
+	if err == nil {
+		t.Error("expected error for weak new password")
 	}
 }
 
@@ -303,9 +356,9 @@ func TestAdminGetAllStudents(t *testing.T) {
 	a := newTestApp(t)
 
 	// create a few students
-	a.Register("학생1", "s1@t.kr", "pass123")
+	a.Register("학생1", "s1@t.kr", "pass1234567")
 	a.Logout()
-	a.Register("학생2", "s2@t.kr", "pass123")
+	a.Register("학생2", "s2@t.kr", "pass1234567")
 	a.Logout()
 
 	// login as admin
@@ -334,7 +387,7 @@ func TestAdminGetStudentTasks(t *testing.T) {
 	a := newTestApp(t)
 
 	// student adds some tasks
-	a.Register("학생", "s@t.kr", "pass123")
+	a.Register("학생", "s@t.kr", "pass1234567")
 	a.AddTask(TaskInput{WeekStart: "2026-05-11", DayIndex: 0, Subject: "민법", Topic: "테스트", Minutes: 60})
 	studentID := a.session.ID
 	a.Logout()
@@ -361,7 +414,7 @@ func TestAdminGetStudentTasks_RequiresAdmin(t *testing.T) {
 
 func TestWeeklyRateCalculation(t *testing.T) {
 	a := newTestApp(t)
-	a.Register("학생", "s@t.kr", "pass123")
+	a.Register("학생", "s@t.kr", "pass1234567")
 	studentID := a.session.ID
 
 	ws := "2026-05-11"

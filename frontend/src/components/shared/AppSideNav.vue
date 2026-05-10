@@ -14,6 +14,12 @@ const props = withDefaults(defineProps<{ active?: string }>(), {
 const router = useRouter();
 const tasksStore = useTasksStore();
 const auth = useAuthStore();
+type IconName = InstanceType<typeof AppIcon>['$props']['name'];
+interface NavItem {
+  name: string;
+  icon: IconName;
+  route: string;
+}
 
 const weeklyRate = computed(() => tasksStore.weeklyRate);
 const todayRemaining = computed(() =>
@@ -32,16 +38,19 @@ const examDateLabel = computed(() => {
   }
 });
 
-const mainItems = [
+const mainItems: NavItem[] = [
   { name: '주간 캘린더', icon: 'calendar', route: '/calendar' },
   { name: '오늘의 Task', icon: 'list', route: '/today' },
   { name: '진척도 대시보드', icon: 'chart', route: '/dashboard' },
-];
+] ;
 
-const myItems = computed(() => [
-  { name: '설정', icon: 'settings', route: '/settings' },
-  ...(auth.isAdmin ? [{ name: '관리자', icon: 'users', route: '/admin' }] : []),
-]);
+const myItems = computed<NavItem[]>(() => {
+  const items: NavItem[] = [{ name: '설정', icon: 'settings', route: '/settings' }];
+  if (auth.isAdmin) {
+    items.push({ name: '관리자', icon: 'users', route: '/admin' });
+  }
+  return items;
+});
 </script>
 
 <template>

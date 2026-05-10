@@ -16,7 +16,7 @@ func dbCreateUser(db *sql.DB, name, email, hash, role string) (*User, error) {
 
 func dbGetUserByEmail(db *sql.DB, email string) (*User, error) {
 	row := db.QueryRow(
-		`SELECT id, name, email, password_hash, role, exam_name, exam_date, created_at FROM users WHERE email = ?`,
+		`SELECT id, name, email, password_hash, role, exam_name, exam_date, failed_login_count, locked_until, created_at FROM users WHERE email = ?`,
 		email,
 	)
 	return scanUser(row)
@@ -24,7 +24,7 @@ func dbGetUserByEmail(db *sql.DB, email string) (*User, error) {
 
 func dbGetUserByID(db *sql.DB, id int64) (*User, error) {
 	row := db.QueryRow(
-		`SELECT id, name, email, password_hash, role, exam_name, exam_date, created_at FROM users WHERE id = ?`,
+		`SELECT id, name, email, password_hash, role, exam_name, exam_date, failed_login_count, locked_until, created_at FROM users WHERE id = ?`,
 		id,
 	)
 	return scanUser(row)
@@ -32,7 +32,18 @@ func dbGetUserByID(db *sql.DB, id int64) (*User, error) {
 
 func scanUser(row *sql.Row) (*User, error) {
 	u := &User{}
-	if err := row.Scan(&u.ID, &u.Name, &u.Email, &u.PasswordHash, &u.Role, &u.ExamName, &u.ExamDate, &u.CreatedAt); err != nil {
+	if err := row.Scan(
+		&u.ID,
+		&u.Name,
+		&u.Email,
+		&u.PasswordHash,
+		&u.Role,
+		&u.ExamName,
+		&u.ExamDate,
+		&u.FailedLoginCount,
+		&u.LockedUntil,
+		&u.CreatedAt,
+	); err != nil {
 		return nil, err
 	}
 	return u, nil
@@ -51,9 +62,28 @@ func dbUpdatePassword(db *sql.DB, userID int64, hash string) error {
 	return err
 }
 
+func dbRecordLoginFailure(db *sql.DB, userID int64, lockedUntil string) error {
+	_, err := db.Exec(
+		`UPDATE users
+		 SET failed_login_count = failed_login_count + 1,
+		     locked_until = CASE WHEN ? = '' THEN locked_until ELSE ? END
+		 WHERE id = ?`,
+		lockedUntil, lockedUntil, userID,
+	)
+	return err
+}
+
+func dbResetLoginFailures(db *sql.DB, userID int64) error {
+	_, err := db.Exec(
+		`UPDATE users SET failed_login_count = 0, locked_until = '' WHERE id = ?`,
+		userID,
+	)
+	return err
+}
+
 func dbListStudents(db *sql.DB) ([]User, error) {
 	rows, err := db.Query(
-		`SELECT id, name, email, password_hash, role, exam_name, exam_date, created_at FROM users WHERE role = 'student' ORDER BY id`,
+		`SELECT id, name, email, password_hash, role, exam_name, exam_date, failed_login_count, locked_until, created_at FROM users WHERE role = 'student' ORDER BY id`,
 	)
 	if err != nil {
 		return nil, err
@@ -63,7 +93,18 @@ func dbListStudents(db *sql.DB) ([]User, error) {
 	var users []User
 	for rows.Next() {
 		u := User{}
-		if err := rows.Scan(&u.ID, &u.Name, &u.Email, &u.PasswordHash, &u.Role, &u.ExamName, &u.ExamDate, &u.CreatedAt); err != nil {
+		if err := rows.Scan(
+			&u.ID,
+			&u.Name,
+			&u.Email,
+			&u.PasswordHash,
+			&u.Role,
+			&u.ExamName,
+			&u.ExamDate,
+			&u.FailedLoginCount,
+			&u.LockedUntil,
+			&u.CreatedAt,
+		); err != nil {
 			return nil, err
 		}
 		users = append(users, u)

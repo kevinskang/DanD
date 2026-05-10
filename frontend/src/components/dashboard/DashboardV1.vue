@@ -39,6 +39,11 @@ const trend = [
 ];
 
 const totalDone = computed(() => store.tasks.filter(t => t.done).length);
+const insights = [
+  { icon: 'arrow-up', color: 'var(--dand-green)', title: '민법·민소법 강세', body: '해당 과목 수행률이 90% 이상으로 가장 안정적입니다.' },
+  { icon: 'arrow-down', color: 'var(--dand-red)', title: '상법 학습량 부족', body: '3개 Task 중 1개만 완료되었습니다. 보충 학습을 권장합니다.' },
+  { icon: 'sparkle', color: 'var(--dand-purple)', title: 'AI 추천', body: '죄수론 심화·하자의 승계 등 4건의 연관 Task가 준비되어 있습니다.' },
+] as const;
 
 onMounted(() => store.loadTasks());
 </script>
@@ -129,11 +134,7 @@ onMounted(() => store.loadTasks());
           <div class="dand-card" style="padding:24px;display:flex;flex-direction:column;gap:14px;">
             <div style="font-size:16px;font-weight:700;">이번 주 인사이트</div>
             <!-- Insight items -->
-            <div v-for="insight in [
-              { icon:'arrow-up', color:'var(--dand-green)', title:'민법·민소법 강세', body:'해당 과목 수행률이 90% 이상으로 가장 안정적입니다.' },
-              { icon:'arrow-down', color:'var(--dand-red)', title:'상법 학습량 부족', body:'3개 Task 중 1개만 완료되었습니다. 보충 학습을 권장합니다.' },
-              { icon:'sparkle', color:'var(--dand-purple)', title:'AI 추천', body:'죄수론 심화·하자의 승계 등 4건의 연관 Task가 준비되어 있습니다.' },
-            ]" :key="insight.title"
+            <div v-for="insight in insights" :key="insight.title"
               style="display:flex;align-items:flex-start;gap:12px;padding:12px 14px;background:var(--gray-50);border-radius:10px;"
             >
               <div style="width:28px;height:28px;border-radius:8px;background:#fff;display:grid;place-items:center;flex-shrink:0;">

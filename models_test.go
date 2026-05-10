@@ -2,6 +2,8 @@ package main
 
 import (
 	"database/sql"
+	"os"
+	"path/filepath"
 	"testing"
 
 	_ "modernc.org/sqlite"
@@ -18,6 +20,33 @@ func newTestDB(t *testing.T) *sql.DB {
 	}
 	t.Cleanup(func() { db.Close() })
 	return db
+}
+
+func TestOpenDBUsesPrivatePermissions(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+
+	db, err := openDB()
+	if err != nil {
+		t.Fatalf("openDB: %v", err)
+	}
+	t.Cleanup(func() { db.Close() })
+
+	dirInfo, err := os.Stat(filepath.Join(home, ".dand"))
+	if err != nil {
+		t.Fatalf("stat db dir: %v", err)
+	}
+	if got := dirInfo.Mode().Perm(); got != 0o700 {
+		t.Fatalf("db dir permissions = %o, want 700", got)
+	}
+
+	dbInfo, err := os.Stat(filepath.Join(home, ".dand", "dand.db"))
+	if err != nil {
+		t.Fatalf("stat db file: %v", err)
+	}
+	if got := dbInfo.Mode().Perm(); got != 0o600 {
+		t.Fatalf("db file permissions = %o, want 600", got)
+	}
 }
 
 // ─── User tests ───────────────────────────────────────────────────────────────

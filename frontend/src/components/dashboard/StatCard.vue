@@ -6,7 +6,7 @@ defineProps<{
   value: string | number;
   unit?: string;
   delta?: number;
-  icon: string;
+  icon: InstanceType<typeof AppIcon>['$props']['name'];
   color: string;
 }>();
 </script>
