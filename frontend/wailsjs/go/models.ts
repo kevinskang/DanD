@@ -1,32 +1,26 @@
 export namespace main {
 	
-	export class StudentSummary {
+	export class ExamDTO {
 	    id: number;
-	    name: string;
-	    email: string;
-	    examName: string;
-	    examDate: string;
-	    weeklyRate: number;
-	    totalRate: number;
+	    title: string;
+	    targetDate: string;
+	    isActive: boolean;
 	
 	    static createFrom(source: any = {}) {
-	        return new StudentSummary(source);
+	        return new ExamDTO(source);
 	    }
 	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.id = source["id"];
-	        this.name = source["name"];
-	        this.email = source["email"];
-	        this.examName = source["examName"];
-	        this.examDate = source["examDate"];
-	        this.weeklyRate = source["weeklyRate"];
-	        this.totalRate = source["totalRate"];
+	        this.title = source["title"];
+	        this.targetDate = source["targetDate"];
+	        this.isActive = source["isActive"];
 	    }
 	}
 	export class Task {
 	    id: string;
-	    userId: number;
+	    examId: number;
 	    weekStart: string;
 	    day: number;
 	    subject: string;
@@ -44,7 +38,7 @@ export namespace main {
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.id = source["id"];
-	        this.userId = source["userId"];
+	        this.examId = source["examId"];
 	        this.weekStart = source["weekStart"];
 	        this.day = source["day"];
 	        this.subject = source["subject"];
@@ -57,6 +51,7 @@ export namespace main {
 	    }
 	}
 	export class TaskInput {
+	    examId: number;
 	    weekStart: string;
 	    day: number;
 	    subject: string;
@@ -71,6 +66,7 @@ export namespace main {
 	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.examId = source["examId"];
 	        this.weekStart = source["weekStart"];
 	        this.day = source["day"];
 	        this.subject = source["subject"];
@@ -82,11 +78,7 @@ export namespace main {
 	}
 	export class UserDTO {
 	    id: number;
-	    name: string;
 	    email: string;
-	    role: string;
-	    examName: string;
-	    examDate: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new UserDTO(source);
@@ -95,25 +87,7 @@ export namespace main {
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.id = source["id"];
-	        this.name = source["name"];
 	        this.email = source["email"];
-	        this.role = source["role"];
-	        this.examName = source["examName"];
-	        this.examDate = source["examDate"];
-	    }
-	}
-	export class UserSettings {
-	    examName: string;
-	    examDate: string;
-	
-	    static createFrom(source: any = {}) {
-	        return new UserSettings(source);
-	    }
-	
-	    constructor(source: any = {}) {
-	        if ('string' === typeof source) source = JSON.parse(source);
-	        this.examName = source["examName"];
-	        this.examDate = source["examDate"];
 	    }
 	}
 

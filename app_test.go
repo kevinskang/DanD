@@ -444,3 +444,67 @@ func TestWeeklyRateCalculation(t *testing.T) {
 		t.Error("student not found in summaries")
 	}
 }
+
+func TestValidateWeekStartMonday(t *testing.T) {
+	a := newTestApp(t)
+	loginAsStudent(t, a)
+
+	// 2026-05-11 is Monday (valid)
+	_, err := a.GetTasks("2026-05-11")
+	if err != nil {
+		t.Errorf("expected 2026-05-11 (Monday) to be valid, got: %v", err)
+	}
+
+	// 2026-05-12 is Tuesday (invalid)
+	_, err = a.GetTasks("2026-05-12")
+	if err == nil {
+		t.Error("expected non-Monday weekStart to be rejected")
+	}
+}
+
+func TestStudentSummariesSingleQueryMultipleWeeks(t *testing.T) {
+	a := newTestApp(t)
+	a.Register("학생A", "sa@t.kr", "pass1234567")
+	idA := a.session.ID
+
+	ws1 := "2026-05-11"
+	ws2 := "2026-05-18"
+
+	// Week 1: 2 tasks (1 done)
+	t1, _ := a.AddTask(TaskInput{WeekStart: ws1, DayIndex: 0, Subject: "민법", Topic: "A", Minutes: 60})
+	a.AddTask(TaskInput{WeekStart: ws1, DayIndex: 1, Subject: "형법", Topic: "B", Minutes: 60})
+	a.ToggleTask(t1.ID)
+
+	// Week 2: 1 task (1 done)
+	t3, _ := a.AddTask(TaskInput{WeekStart: ws2, DayIndex: 0, Subject: "헌법", Topic: "C", Minutes: 60})
+	a.ToggleTask(t3.ID)
+
+	a.Logout()
+
+	// Login as admin and query week 1
+	a.Login("admin@dand.kr", "admin1234")
+	summaries, err := a.AdminGetAllStudents(ws1)
+	if err != nil {
+		t.Fatalf("AdminGetAllStudents: %v", err)
+	}
+
+	var target *StudentSummary
+	for i := range summaries {
+		if summaries[i].ID == idA {
+			target = &summaries[i]
+			break
+		}
+	}
+	if target == nil {
+		t.Fatal("student not found")
+	}
+
+	// For ws1: weeklyRate = 1/2 = 50%
+	if target.WeeklyRate != 50.0 {
+		t.Errorf("expected weekly rate 50%%, got %.1f", target.WeeklyRate)
+	}
+	// Total rate = 2/3 = 66.67%
+	if target.TotalRate < 66.0 || target.TotalRate > 67.0 {
+		t.Errorf("expected total rate ~66.7%%, got %.1f", target.TotalRate)
+	}
+}

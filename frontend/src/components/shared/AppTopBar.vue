@@ -8,16 +8,14 @@ import { ddayLabel } from '@/utils/week';
 const router = useRouter();
 const auth = useAuthStore();
 
-const userName = computed(() => auth.user?.name ?? '');
-const userRole = computed(() => auth.user?.role === 'admin' ? '관리자' : '수험생');
-const dday = computed(() => auth.user?.examDate ? ddayLabel(auth.user.examDate) : '');
-const examName = computed(() => auth.user?.examName ?? '');
+const userEmail = computed(() => auth.user?.email ?? '');
+const dday = computed(() => auth.activeExam?.targetDate ? ddayLabel(auth.activeExam.targetDate) : '');
+const examName = computed(() => auth.activeExam?.title ?? '');
 
 const navItems = [
   { label: '캘린더', route: '/calendar' },
   { label: 'Task', route: '/today' },
   { label: '대시보드', route: '/dashboard' },
-  { label: '관리자', route: '/admin', adminOnly: true },
 ];
 
 defineProps<{ active?: string }>();
@@ -39,7 +37,7 @@ async function handleLogout() {
     </div>
     <nav class="dand-nav">
       <a
-        v-for="item in navItems.filter(n => !n.adminOnly || auth.isAdmin)"
+        v-for="item in navItems"
         :key="item.label"
         :class="{ active: item.label === active }"
         @click="router.push(item.route)"
@@ -54,12 +52,11 @@ async function handleLogout() {
       <div style="width:1px;height:22px;background:var(--border);margin:0 4px;"></div>
       <div style="display:flex;align-items:center;gap:10px;">
         <div style="text-align:right;line-height:1.15;">
-          <div style="font-size:13px;font-weight:600;">{{ userName }}</div>
-          <div style="font-size:11px;color:var(--text-muted);">{{ userRole }}</div>
+          <div style="font-size:13px;font-weight:600;">{{ userEmail }}</div>
         </div>
-        <div class="dand-avatar">{{ userName.slice(1, 2) || '?' }}</div>
+        <div class="dand-avatar">{{ userEmail.slice(0, 1).toUpperCase() || '?' }}</div>
       </div>
-      <button class="dand-iconbtn" title="로그아웃" @click="handleLogout"><AppIcon name="logout" :size="18" /></button>
+      <button class="dand-iconbtn" title="잠금" @click="handleLogout"><AppIcon name="logout" :size="18" /></button>
     </div>
   </div>
 </template>

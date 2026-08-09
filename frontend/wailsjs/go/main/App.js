@@ -6,52 +6,48 @@ export function AddTask(arg1) {
   return window['go']['main']['App']['AddTask'](arg1);
 }
 
-export function AdminGetAllStudents(arg1) {
-  return window['go']['main']['App']['AdminGetAllStudents'](arg1);
-}
-
-export function AdminGetStudentTasks(arg1, arg2) {
-  return window['go']['main']['App']['AdminGetStudentTasks'](arg1, arg2);
-}
-
 export function ChangePassword(arg1, arg2) {
   return window['go']['main']['App']['ChangePassword'](arg1, arg2);
 }
 
-export function DeleteTask(arg1) {
-  return window['go']['main']['App']['DeleteTask'](arg1);
+export function CheckInitialSetup() {
+  return window['go']['main']['App']['CheckInitialSetup']();
+}
+
+export function DeleteTask(arg1, arg2) {
+  return window['go']['main']['App']['DeleteTask'](arg1, arg2);
+}
+
+export function GetActiveExam() {
+  return window['go']['main']['App']['GetActiveExam']();
 }
 
 export function GetCurrentUser() {
   return window['go']['main']['App']['GetCurrentUser']();
 }
 
-export function GetSettings() {
-  return window['go']['main']['App']['GetSettings']();
+export function GetTasks(arg1, arg2) {
+  return window['go']['main']['App']['GetTasks'](arg1, arg2);
 }
 
-export function GetTasks(arg1) {
-  return window['go']['main']['App']['GetTasks'](arg1);
-}
-
-export function Login(arg1, arg2) {
-  return window['go']['main']['App']['Login'](arg1, arg2);
+export function Login(arg1) {
+  return window['go']['main']['App']['Login'](arg1);
 }
 
 export function Logout() {
   return window['go']['main']['App']['Logout']();
 }
 
-export function Register(arg1, arg2, arg3) {
-  return window['go']['main']['App']['Register'](arg1, arg2, arg3);
+export function SetupUser(arg1, arg2, arg3, arg4) {
+  return window['go']['main']['App']['SetupUser'](arg1, arg2, arg3, arg4);
 }
 
-export function SaveSettings(arg1, arg2) {
-  return window['go']['main']['App']['SaveSettings'](arg1, arg2);
+export function ToggleTask(arg1, arg2) {
+  return window['go']['main']['App']['ToggleTask'](arg1, arg2);
 }
 
-export function ToggleTask(arg1) {
-  return window['go']['main']['App']['ToggleTask'](arg1);
+export function UpdateExam(arg1, arg2, arg3) {
+  return window['go']['main']['App']['UpdateExam'](arg1, arg2, arg3);
 }
 
 export function UpdateTask(arg1) {

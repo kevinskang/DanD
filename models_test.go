@@ -4,10 +4,20 @@ import (
 	"database/sql"
 	"os"
 	"path/filepath"
+	"runtime"
+	"strings"
 	"testing"
 
+	"golang.org/x/crypto/bcrypt"
 	_ "modernc.org/sqlite"
 )
+
+func TestMain(m *testing.M) {
+	bcryptCost = bcrypt.MinCost
+	h, _ := bcrypt.GenerateFromPassword([]byte("dand_dummy_test_salt"), bcryptCost)
+	dummyHash = string(h)
+	os.Exit(m.Run())
+}
 
 func newTestDB(t *testing.T) *sql.DB {
 	t.Helper()
@@ -25,6 +35,12 @@ func newTestDB(t *testing.T) *sql.DB {
 func TestOpenDBUsesPrivatePermissions(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	vol := filepath.VolumeName(home)
+	if vol != "" {
+		t.Setenv("HOMEDRIVE", vol)
+		t.Setenv("HOMEPATH", strings.TrimPrefix(home, vol))
+	}
 
 	db, err := openDB()
 	if err != nil {
@@ -36,16 +52,18 @@ func TestOpenDBUsesPrivatePermissions(t *testing.T) {
 	if err != nil {
 		t.Fatalf("stat db dir: %v", err)
 	}
-	if got := dirInfo.Mode().Perm(); got != 0o700 {
-		t.Fatalf("db dir permissions = %o, want 700", got)
-	}
-
 	dbInfo, err := os.Stat(filepath.Join(home, ".dand", "dand.db"))
 	if err != nil {
 		t.Fatalf("stat db file: %v", err)
 	}
-	if got := dbInfo.Mode().Perm(); got != 0o600 {
-		t.Fatalf("db file permissions = %o, want 600", got)
+
+	if runtime.GOOS != "windows" {
+		if got := dirInfo.Mode().Perm(); got != 0o700 {
+			t.Fatalf("db dir permissions = %o, want 700", got)
+		}
+		if got := dbInfo.Mode().Perm(); got != 0o600 {
+			t.Fatalf("db file permissions = %o, want 600", got)
+		}
 	}
 }
 

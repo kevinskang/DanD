@@ -26,15 +26,15 @@ const todayRemaining = computed(() =>
   tasksStore.todayTasks.length - tasksStore.todayDoneCount,
 );
 
-const ddayNum = computed(() => auth.user?.examDate ? dday(auth.user.examDate) : null);
-const ddayStr = computed(() => auth.user?.examDate ? ddayLabel(auth.user.examDate) : '');
-const examName = computed(() => auth.user?.examName || '시험');
+const ddayNum = computed(() => auth.activeExam?.targetDate ? dday(auth.activeExam.targetDate) : null);
+const ddayStr = computed(() => auth.activeExam?.targetDate ? ddayLabel(auth.activeExam.targetDate) : '');
+const examName = computed(() => auth.activeExam?.title || '시험');
 const examDateLabel = computed(() => {
-  if (!auth.user?.examDate) return '';
+  if (!auth.activeExam?.targetDate) return '';
   try {
-    return format(parseISO(auth.user.examDate), 'yyyy년 M월 d일');
+    return format(parseISO(auth.activeExam.targetDate), 'yyyy년 M월 d일');
   } catch {
-    return auth.user.examDate;
+    return auth.activeExam.targetDate;
   }
 });
 
@@ -46,9 +46,6 @@ const mainItems: NavItem[] = [
 
 const myItems = computed<NavItem[]>(() => {
   const items: NavItem[] = [{ name: '설정', icon: 'settings', route: '/settings' }];
-  if (auth.isAdmin) {
-    items.push({ name: '관리자', icon: 'users', route: '/admin' });
-  }
   return items;
 });
 </script>

@@ -24,8 +24,8 @@ const todayDate = computed(() => {
   return format(addDays(monday, dayIdx.value), 'yyyy년 M월 d일');
 });
 const todayDow = computed(() => dayIdx.value >= 0 ? DOW[dayIdx.value] : '');
-const dday = computed(() => auth.user?.examDate ? ddayLabel(auth.user.examDate) : '');
-const examName = computed(() => auth.user?.examName || '시험');
+const dday = computed(() => auth.activeExam?.targetDate ? ddayLabel(auth.activeExam.targetDate) : '');
+const examName = computed(() => auth.activeExam?.title || '시험');
 
 const dayTasks = computed(() => store.todayTasks);
 const done = computed(() => dayTasks.value.filter(t => t.done).length);

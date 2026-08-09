@@ -4,28 +4,26 @@ import {main} from '../models';
 
 export function AddTask(arg1:main.TaskInput):Promise<main.Task>;
 
-export function AdminGetAllStudents(arg1:string):Promise<Array<main.StudentSummary>>;
-
-export function AdminGetStudentTasks(arg1:number,arg2:string):Promise<Array<main.Task>>;
-
 export function ChangePassword(arg1:string,arg2:string):Promise<void>;
 
-export function DeleteTask(arg1:string):Promise<void>;
+export function CheckInitialSetup():Promise<boolean>;
+
+export function DeleteTask(arg1:string,arg2:number):Promise<void>;
+
+export function GetActiveExam():Promise<main.ExamDTO>;
 
 export function GetCurrentUser():Promise<main.UserDTO>;
 
-export function GetSettings():Promise<main.UserSettings>;
+export function GetTasks(arg1:number,arg2:string):Promise<Array<main.Task>>;
 
-export function GetTasks(arg1:string):Promise<Array<main.Task>>;
-
-export function Login(arg1:string,arg2:string):Promise<main.UserDTO>;
+export function Login(arg1:string):Promise<main.UserDTO>;
 
 export function Logout():Promise<void>;
 
-export function Register(arg1:string,arg2:string,arg3:string):Promise<main.UserDTO>;
+export function SetupUser(arg1:string,arg2:string,arg3:string,arg4:string):Promise<main.UserDTO>;
 
-export function SaveSettings(arg1:string,arg2:string):Promise<void>;
+export function ToggleTask(arg1:string,arg2:number):Promise<main.Task>;
 
-export function ToggleTask(arg1:string):Promise<main.Task>;
+export function UpdateExam(arg1:number,arg2:string,arg3:string):Promise<void>;
 
 export function UpdateTask(arg1:main.Task):Promise<void>;

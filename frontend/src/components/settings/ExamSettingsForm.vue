@@ -10,23 +10,21 @@ const saved = ref(false);
 const error = ref('');
 const saving = ref(false);
 
-onMounted(async () => {
-  try {
-    const settings = await api.getSettings();
-    examName.value = settings.examName;
-    examDate.value = settings.examDate;
-  } catch {
-    // Settings remain editable from blank defaults if loading fails.
+onMounted(() => {
+  if (auth.activeExam) {
+    examName.value = auth.activeExam.title;
+    examDate.value = auth.activeExam.targetDate;
   }
 });
 
 async function save() {
+  if (!auth.activeExam) return;
   error.value = '';
   saved.value = false;
   saving.value = true;
   try {
-    await api.saveSettings(examName.value, examDate.value);
-    auth.updateUser({ examName: examName.value, examDate: examDate.value });
+    await api.updateExam(auth.activeExam.id, examName.value, examDate.value);
+    await auth.loadActiveExam(); // Refresh exam data in store
     saved.value = true;
     setTimeout(() => (saved.value = false), 2000);
   } catch (e: unknown) {

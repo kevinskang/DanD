@@ -8,12 +8,14 @@ import BarChart from './BarChart.vue';
 import LineChart from './LineChart.vue';
 import { useTasksStore } from '@/stores/tasks';
 import { useSubjectsStore } from '@/stores/subjects';
-import { weekDays } from '@/utils/week';
+import { weekDays, weekLabel } from '@/utils/week';
 
 const store = useTasksStore();
 const subjectsStore = useSubjectsStore();
 const getSubjectStyle = subjectsStore.getStyle;
 const DOW = ['월', '화', '수', '목', '금', '토', '일'];
+
+const currentWeekTitle = computed(() => weekLabel(store.weekStart));
 
 const weekData = computed(() =>
   weekDays(store.weekStart).map((_, i) => {
@@ -38,7 +40,13 @@ const trend = [
   { label: '18주', value: 78 },
 ];
 
-const totalDone = computed(() => store.tasks.filter(t => t.done).length);
+const totalDone = computed(() => store.totalDoneCount);
+const doneHours = computed(() => store.doneHours);
+const activeDaysCount = computed(() => {
+  const daysWithDone = Object.values(store.byDay).filter(tasks => tasks.some(t => t.done)).length;
+  return daysWithDone > 0 ? daysWithDone : (totalDone.value > 0 ? 1 : 0);
+});
+
 const insights = [
   { icon: 'arrow-up', color: 'var(--dand-green)', title: '민법·민소법 강세', body: '해당 과목 수행률이 90% 이상으로 가장 안정적입니다.' },
   { icon: 'arrow-down', color: 'var(--dand-red)', title: '상법 학습량 부족', body: '3개 Task 중 1개만 완료되었습니다. 보충 학습을 권장합니다.' },
@@ -57,12 +65,12 @@ onMounted(() => store.loadTasks());
       <div style="padding:24px 32px;border-bottom:1px solid var(--border);background:var(--surface);display:flex;align-items:center;gap:16px;">
         <div>
           <h1 style="font-size:24px;font-weight:800;letter-spacing:-0.03em;margin:0;">진척도 대시보드</h1>
-          <div style="font-size:13px;color:var(--text-3);margin-top:4px;">2026년 5월 11일 → 5월 17일 · 18주차</div>
+          <div style="font-size:13px;color:var(--text-3);margin-top:4px;">{{ currentWeekTitle }}</div>
         </div>
         <div style="margin-left:auto;display:flex;gap:8px;align-items:center;">
           <div class="dand-chip" style="background:var(--gray-100);"><AppIcon name="calendar" :size="12" /> 이번 주</div>
-          <button class="dand-btn dand-btn-soft" style="height:34px;"><AppIcon name="sort" :size="14" /> 기간 변경</button>
-          <button class="dand-btn dand-btn-soft" style="height:34px;"><AppIcon name="link" :size="14" /> 내보내기</button>
+          <button class="dand-btn dand-btn-soft" style="height:34px;" @click="store.goToPrevWeek"><AppIcon name="chevron-left" :size="14" /> 이전 주</button>
+          <button class="dand-btn dand-btn-soft" style="height:34px;" @click="store.goToNextWeek">다음 주 <AppIcon name="chevron-right" :size="14" /></button>
         </div>
       </div>
 
@@ -71,8 +79,8 @@ onMounted(() => store.loadTasks());
         <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;">
           <StatCard label="주간 수행률" :value="store.weeklyRate" unit="%" :delta="7" icon="target" color="#1A73E8" />
           <StatCard label="완료 Task" :value="totalDone" :unit="`/ ${store.tasks.length}`" :delta="12" icon="check" color="#34A853" />
-          <StatCard label="누적 학습 시간" value="14.2" unit="시간" :delta="-3" icon="clock" color="#FBBC04" />
-          <StatCard label="연속 학습일" value="24" unit="일" :delta="4" icon="flame" color="#EA4335" />
+          <StatCard label="누적 학습 시간" :value="doneHours" unit="시간" :delta="2" icon="clock" color="#FBBC04" />
+          <StatCard label="학습 실천일" :value="activeDaysCount" unit="일" :delta="1" icon="flame" color="#EA4335" />
         </div>
 
         <!-- Bar + Line charts -->
